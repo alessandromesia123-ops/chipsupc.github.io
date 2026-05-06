@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Matrícula UPC con Mascota Virtual</title>
+  <style>
+    :root {
+      --upc-red: #d71920;
+      --upc-dark: #1f1f1f;
+      --upc-gray: #f4f5f7;
+      --upc-yellow: #ffb000;
+      --success: #1f9d55;
+      --warning: #ff9800;
+      --danger: #e53935;
+      --info: #1976d2;
+      --shadow: 0 16px 40px rgba(0,0,0,.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #fafafa 0%, #f2f2f2 45%, #fff 100%);
+      color: #262626;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--upc-red), #a80f16);
+      color: #fff;
+      padding: 26px 7vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 8px 30px rgba(215,25,32,.24);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: #fff;
+      color: var(--upc-red);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      letter-spacing: -1px;
+      font-size: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.18);
+    }
+
+    .brand h1 { margin: 0; font-size: clamp(22px, 3vw, 34px); }
+    .brand p { margin: 4px 0 0; opacity: .9; }
+
+    .student-card {
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 18px;
+      padding: 14px 18px;
+      min-width: 240px;
+    }
+
+    main {
+      padding: 30px 7vw 120px;
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      header { flex-direction: column; align-items: flex-start; }
+    }
+
+    .panel {
+      background: rgba(255,255,255,.86);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 26px;
+      box-shadow: 0 18px 55px rgba(0,0,0,.08);
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+
+    .panel h2 { margin: 0 0 8px; font-size: 22px; }
+    .panel .subtitle { margin: 0 0 22px; color: #666; line-height: 1.45; }
+
+    .course-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .course-card {
+      border: 1px solid #e7e7e7;
+      border-radius: 20px;
+      padding: 17px;
+      background: #fff;
+      display: grid;
+      gap: 10px;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+
+    .course-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 35px rgba(0,0,0,.08);
+      border-color: rgba(215,25,32,.26);
+    }
+
+    .course-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .course-title { font-weight: 800; font-size: 16px; }
+    .course-meta { color: #6b6b6b; font-size: 13px; margin-top: 4px; }
+
+    .badge {
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .mandatory { background: #ffe6e8; color: #b51219; }
+    .elective { background: #e8f1ff; color: #1759a6; }
+    .blocked { background: #f0f0f0; color: #777; }
+
+    .course-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .18s ease, opacity .18s ease, box-shadow .18s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: var(--upc-red); color: #fff; box-shadow: 0 10px 25px rgba(215,25,32,.22); }
+    .btn-secondary { background: #f0f0f0; color: #333; }
+    .btn-ghost { background: transparent; color: #555; padding: 8px 10px; }
+
+    .selected-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .selected-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 18px;
+    }
+
+    .summary-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .metric {
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 18px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .metric strong { display: block; font-size: 24px; color: var(--upc-red); }
+    .metric span { font-size: 12px; color: #666; }
+
+    .timeline {
+      margin-top: 22px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .timeline-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: #555;
+      font-size: 14px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ddd;
+    }
+
+    .dot.ok { background: var(--success); }
+    .dot.warn { background: var(--warning); }
+    .dot.danger { background: var(--danger); }
+
+    /* Mascota */
+    .mascot-widget {
+      position: fixed;
+      right: 28px;
+      bottom: 24px;
+      z-index: 999;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .mascot-bubble {
+      max-width: 310px;
+      background: #fff;
+      border-radius: 22px 22px 6px 22px;
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      border-left: 7px solid var(--info);
+      transform-origin: bottom right;
+      animation: bubbleIn .32s ease both;
+      display: none;
+    }
+
+    .mascot-bubble.show { display: block; }
+    .mascot-bubble.warning { border-left-color: var(--warning); }
+    .mascot-bubble.danger { border-left-color: var(--danger); }
+    .mascot-bubble.success { border-left-color: var(--success); }
+    .mascot-bubble.info { border-left-color: var(--info); }
+
+    .bubble-title {
+      font-weight: 900;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bubble-text { color: #444; line-height: 1.35; font-size: 14px; }
+
+    .mascot-box {
+      width: 112px;
+      height: 132px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      filter: drop-shadow(0 14px 20px rgba(215,25,32,.25));
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+
+    .flame {
+      width: 82px;
+      height: 106px;
+      background: radial-gradient(circle at 50% 72%, #ffd166 0 22%, #ff7a18 23% 54%, #d71920 55% 100%);
+      border-radius: 48% 52% 52% 48% / 63% 63% 37% 37%;
+      transform: rotate(45deg);
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset -10px -12px 25px rgba(120,0,0,.2);
+    }
+
+    .flame::before {
+      content: '';
+      position: absolute;
+      width: 46px;
+      height: 58px;
+      background: #fff3a6;
+      border-radius: 50% 50% 45% 45%;
+      left: 16px;
+      top: 34px;
+      transform: rotate(-18deg);
+      opacity: .86;
+      animation: flicker 1.8s ease-in-out infinite;
+    }
+
+    .face {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 62px;
+      height: 42px;
+      z-index: 2;
+    }
+
+    .eye {
+      position: absolute;
+      width: 9px;
+      height: 12px;
+      background: #35110c;
+      border-radius: 50%;
+      top: 5px;
+      animation: blink 4s infinite;
+    }
+
+    .eye.left { left: 12px; }
+    .eye.right { right: 12px; }
+
+    .smile {
+      position: absolute;
+      left: 21px;
+      top: 22px;
+      width: 20px;
+      height: 10px;
+      border-bottom: 3px solid #35110c;
+      border-radius: 0 0 20px 20px;
+    }
+
+    .spark {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--upc-yellow);
+      opacity: .8;
+      animation: sparkle 1.9s ease-in-out infinite;
+    }
+
+    .spark.one { width: 9px; height: 9px; top: 6px; right: 10px; }
+    .spark.two { width: 7px; height: 7px; bottom: 20px; left: 6px; animation-delay: .5s; }
+    .spark.three { width: 6px; height: 6px; top: 28px; left: 3px; animation-delay: .9s; }
+
+    .mascot-controls {
+      position: absolute;
+      right: 0;
+      top: -12px;
+      display: flex;
+      gap: 5px;
+    }
+
+    .tiny-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
+      background: #fff;
+      color: #444;
+      box-shadow: 0 6px 18px rgba(0,0,0,.12);
+    }
+
+    .mascot-widget.minimized .mascot-bubble { display: none !important; }
+    .mascot-widget.closed { display: none; }
+    .mascot-widget.minimized .mascot-box { width: 72px; height: 72px; }
+    .mascot-widget.minimized .flame { width: 54px; height: 68px; }
+    .mascot-widget.minimized .face { transform: translateX(-50%) scale(.7); top: 31px; }
+
+    .attention { animation: attention .65s ease 3, breathe 2.4s ease-in-out infinite; }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      94%, 96% { transform: scaleY(.12); }
+    }
+
+    @keyframes flicker {
+      0%, 100% { transform: rotate(-18deg) scale(1); opacity: .86; }
+      50% { transform: rotate(-12deg) scale(1.09); opacity: .98; }
+    }
+
+    @keyframes sparkle {
+      0%, 100% { transform: translateY(0) scale(.85); opacity: .4; }
+      50% { transform: translateY(-8px) scale(1.18); opacity: 1; }
+    }
+
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateY(16px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes attention {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-6deg) scale(1.06); }
+      50% { transform: rotate(6deg) scale(1.06); }
+      75% { transform: rotate(-3deg) scale(1.04); }
+    }
+
+    .legend {
+      margin-top: 16px;
+      background: #fff7f7;
+      border: 1px solid #ffd6d9;
+      color: #5d1d20;
+      border-radius: 18px;
+      padding: 14px;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .empty-state {
+      padding: 22px;
+      border: 1px dashed #ddd;
+      border-radius: 18px;
+      color: #777;
+      text-align: center;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">UPC</div>
+      <div>
+        <h1>Simulador de Matrícula</h1>
+        <p>Demo con mascota virtual inteligente para guiar la selección de cursos.</p>
+      </div>
+    </div>
+    <div class="student-card">
+      <strong>Estudiante:</strong> A20261234<br />
+      <strong>Ciclo:</strong> 5<br />
+      <strong>Estado:</strong> Matrícula en proceso
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Cursos disponibles</h2>
+      <p class="subtitle">Agrega, elimina o modifica cursos. La mascota monitorea reglas, prerequisitos, correlatividades y avance de ciclo.</p>
+      <div class="course-grid" id="courseGrid"></div>
+    </section>
+
+    <aside class="panel">
+      <h2>Resumen de matrícula</h2>
+      <p class="subtitle">La simulación evalúa si tu selección ayuda a completar la malla curricular a tiempo.</p>
+      <div class="summary-box">
+        <div class="metric"><strong id="creditsCount">0</strong><span>Créditos</span></div>
+        <div class="metric"><strong id="coursesCount">0</strong><span>Cursos</span></div>
+        <div class="metric"><strong id="riskCount">0</strong><span>Alertas</span></div>
+      </div>
+      <h3>Cursos seleccionados</h3>
+      <div class="selected-list" id="selectedList"></div>
+
+      <div class="timeline">
+        <div class="timeline-row"><span class="dot ok" id="dotMandatory"></span> Cursos obligatorios del ciclo</div>
+        <div class="timeline-row"><span class="dot ok" id="dotPrereq"></span> Prerrequisitos cumplidos</div>
+        <div class="timeline-row"><span class="dot ok" id="dotAdvance"></span> Avance académico optimizado</div>
+      </div>
+
+      <div class="legend">
+        <strong>Cómo probar:</strong> elimina “Investigación de Mercados” o no selecciones “Costos y Presupuestos” para activar alertas. Agrega “Analítica de Datos” para recibir una recomendación de avance.
+      </div>
+    </aside>
+  </main>
+
+  <div class="mascot-widget" id="mascotWidget" aria-live="polite">
+    <div class="mascot-bubble info show" id="mascotBubble">
+      <div class="bubble-title" id="bubbleTitle">🔥 Hola, soy ChispUPC</div>
+      <div class="bubble-text" id="bubbleText">Estoy revisando tu matrícula para ayudarte a avanzar sin errores.</div>
+    </div>
+    <div class="mascot-box" id="mascotBox" title="Mascota virtual UPC">
+      <div class="mascot-controls">
+        <button class="tiny-btn" id="minimizeBtn" title="Minimizar">−</button>
+        <button class="tiny-btn" id="closeBtn" title="Cerrar">×</button>
+      </div>
+      <div class="spark one"></div>
+      <div class="spark two"></div>
+      <div class="spark three"></div>
+      <div class="flame"></div>
+      <div class="face">
+        <span class="eye left"></span>
+        <span class="eye right"></span>
+        <span class="smile"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const student = {
+      code: 'A20261234',
+      cycle: 5,
+      completed: ['MAT101', 'COM201', 'MKT201', 'EST202'],
+      status: 'Matrícula en proceso'
+    };
+
+    const courses = [
+      { id: 'MKT301', name: 'Investigación de Mercados', credits: 4, cycle: 5, mandatory: true, prerequisites: ['MKT201'], correlatives: ['MKT401'], selected: true },
+      { id: 'FIN301', name: 'Costos y Presupuestos', credits: 3, cycle: 5, mandatory: true, prerequisites: ['MAT101'], correlatives: ['FIN401'], selected: false },
+      { id: 'DAT301', name: 'Analítica de Datos', credits: 4, cycle: 5, mandatory: false, prerequisites: ['EST202'], correlatives: ['DAT401'], selected: false },
+      { id: 'CX301', name: 'Diseño de Experiencias', credits: 3, cycle: 5, mandatory: true, prerequisites: ['COM201'], correlatives: ['CX401'], selected: true },
+      { id: 'COM302', name: 'Comunicación Estratégica', credits: 3, cycle: 5, mandatory: false, prerequisites: ['COM201'], correlatives: [], selected: false },
+      { id: 'FIN401', name: 'Gestión Financiera Avanzada', credits: 4, cycle: 6, mandatory: false, prerequisites: ['FIN301'], correlatives: [], selected: false }
+    ];
+
+    const courseGrid = document.getElementById('courseGrid');
+    const selectedList = document.getElementById('selectedList');
+    const creditsCount = document.getElementById('creditsCount');
+    const coursesCount = document.getElementById('coursesCount');
+    const riskCount = document.getElementById('riskCount');
+    const bubble = document.getElementById('mascotBubble');
+    const bubbleTitle = document.getElementById('bubbleTitle');
+    const bubbleText = document.getElementById('bubbleText');
+    const mascotBox = document.getElementById('mascotBox');
+    const mascotWidget = document.getElementById('mascotWidget');
+
+    function hasPrerequisites(course) {
+      return course.prerequisites.every(req => student.completed.includes(req) || courses.find(c => c.id === req && c.selected));
+    }
+
+    function renderCourses() {
+      courseGrid.innerHTML = courses.map(course => {
+        const available = hasPrerequisites(course);
+        const prereqText = course.prerequisites.length ? `Prereq.: ${course.prerequisites.join(', ')}` : 'Sin prerequisitos';
+        const badge = !available ? 'Bloqueado' : course.mandatory ? 'Obligatorio' : 'Electivo';
+        const badgeClass = !available ? 'blocked' : course.mandatory ? 'mandatory' : 'elective';
+        return `
+          <article class="course-card">
+            <div class="course-top">
+              <div>
+                <div class="course-title">${course.name}</div>
+                <div class="course-meta">${course.id} · Ciclo ${course.cycle} · ${course.credits} créditos · ${prereqText}</div>
+              </div>
+              <span class="badge ${badgeClass}">${badge}</span>
+            </div>
+            <div class="course-actions">
+              <small>Correlativos: ${course.correlatives.length ? course.correlatives.join(', ') : 'No aplica'}</small>
+              <button class="${course.selected ? 'btn-secondary' : 'btn-primary'}" ${!available && !course.selected ? 'disabled' : ''} onclick="toggleCourse('${course.id}')">
+                ${course.selected ? 'Eliminar curso' : 'Agregar curso'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderSelected() {
+      const selected = courses.filter(c => c.selected);
+      selectedList.innerHTML = selected.length ? selected.map(course => `
+        <div class="selected-item">
+          <div><strong>${course.name}</strong><br><small>${course.credits} créditos</small></div>
+          <button class="btn-ghost" onclick="toggleCourse('${course.id}')">Quitar</button>
+        </div>
+      `).join('') : `<div class="empty-state">Aún no tienes cursos seleccionados.</div>`;
+
+      creditsCount.textContent = selected.reduce((sum, c) => sum + c.credits, 0);
+      coursesCount.textContent = selected.length;
+    }
+
+    function showBubble(type, title, text) {
+      bubble.className = `mascot-bubble ${type} show`;
+      bubbleTitle.textContent = title;
+      bubbleText.textContent = text;
+      mascotBox.classList.remove('attention');
+      void mascotBox.offsetWidth;
+      mascotBox.classList.add('attention');
+      clearTimeout(window.bubbleTimeout);
+      window.bubbleTimeout = setTimeout(() => {
+        if (!mascotWidget.classList.contains('minimized')) bubble.classList.remove('show');
+      }, 6500);
+    }
+
+    function evaluateEnrollment(trigger = 'load') {
+      const selected = courses.filter(c => c.selected);
+      const mandatoryCurrent = courses.filter(c => c.cycle === student.cycle && c.mandatory);
+      const missingMandatory = mandatoryCurrent.filter(c => !c.selected);
+      const blockedSelected = selected.filter(c => !hasPrerequisites(c));
+      const hasOptimizationGap = !courses.find(c => c.id === 'DAT301').selected && courses.find(c => c.id === 'DAT301' && hasPrerequisites(c));
+      const lacksCredits = selected.reduce((sum, c) => sum + c.credits, 0) < 14;
+      let alerts = 0;
+
+      document.getElementById('dotMandatory').className = 'dot ok';
+      document.getElementById('dotPrereq').className = 'dot ok';
+      document.getElementById('dotAdvance').className = 'dot ok';
+
+      if (missingMandatory.length) {
+        alerts++;
+        document.getElementById('dotMandatory').className = 'dot danger';
+        showBubble('danger', '⚠️ Curso obligatorio pendiente', `Te falta inscribir este curso obligatorio: ${missingMandatory[0].name}.`);
+      } else if (blockedSelected.length) {
+        alerts++;
+        document.getElementById('dotPrereq').className = 'dot danger';
+        showBubble('danger', '⛔ Revisa prerequisitos', `${blockedSelected[0].name} requiere aprobar: ${blockedSelected[0].prerequisites.join(', ')}.`);
+      } else if (lacksCredits) {
+        alerts++;
+        document.getElementById('dotAdvance').className = 'dot warn';
+        showBubble('warning', '⏳ Riesgo de avance', 'Esta elección puede retrasar tu avance de ciclo. Considera completar más créditos.');
+      } else if (hasOptimizationGap) {
+        alerts++;
+        document.getElementById('dotAdvance').className = 'dot warn';
+        showBubble('warning', '💡 Recomendación inteligente', 'Considera Analítica de Datos para completar tu malla curricular a tiempo. Puedes agregar este curso para avanzar más rápido.');
+      } else {
+        showBubble('success', '✅ Matrícula bien encaminada', 'Tu selección se ve compatible con tu ciclo, prerequisitos y avance académico.');
+      }
+
+      riskCount.textContent = alerts;
+      renderCourses();
+      renderSelected();
+    }
+
+    function toggleCourse(id) {
+      const course = courses.find(c => c.id === id);
+      if (!course) return;
+      course.selected = !course.selected;
+      renderCourses();
+      renderSelected();
+      evaluateEnrollment('change');
+    }
+
+    document.getElementById('minimizeBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      mascotWidget.classList.toggle('minimized');
+      if (!mascotWidget.classList.contains('minimized')) {
+        showBubble('info', '🔥 ChispUPC está de vuelta', 'Sigo revisando tu matrícula para ayudarte a evitar errores.');
+      }
+    });
+
+    document.getElementById('closeBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      mascotWidget.classList.add('closed');
+    });
+
+    mascotBox.addEventListener('click', () => {
+      if (mascotWidget.classList.contains('minimized')) mascotWidget.classList.remove('minimized');
+      evaluateEnrollment('click');
+    });
+
+    renderCourses();
+    renderSelected();
+    setTimeout(() => evaluateEnrollment('load'), 700);
+  </script>
+</body>
+</html>
